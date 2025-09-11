@@ -52,7 +52,7 @@ class RobotArm:
         self.min_angles = min_angles if min_angles is not None else [0.0] * len(angles)
         self.max_angles = max_angles if max_angles is not None else [90.0] * len(angles)
 
-    def forward_kinematics(self, visualise = False, title="Forward Kinematics") -> list[Vector2D]:
+    def forward_kinematics(self, visualise = False) -> list[Vector2D]:
         n_links = len(self.links)
         P: list[Vector2D] = [Vector2D(0,0)]  # Mounting point
 
@@ -65,7 +65,7 @@ class RobotArm:
             P.append(Vector2D(x, y))
 
         if visualise:
-            self.vis.draw(P, title=title)
+            self.vis.draw(P, title="Forward Kinematics")
         return P
 
     def rotate_to(self, base: Vector2D, current: Vector2D, target: Vector2D, joint_idx) -> float:
@@ -146,7 +146,7 @@ def main():
     r = RobotArm(links, angles, min_angles, max_angles)
 
     # Forward Kinematics
-    positions = r.forward_kinematics(visualise=True, title="Forward Kinematics")
+    positions = r.forward_kinematics(visualise=True)
     print(positions)
 
     # Inverse Kinematics
