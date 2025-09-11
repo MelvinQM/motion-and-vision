@@ -66,51 +66,57 @@ class RobotArm:
             self.vis.draw(P, title=title)
         return P
 
-    def rotate_to(self, base: Vector2D, current: Vector2D, target: Vector2D) -> float:
-        """
-        Rotate current joint so that end effector moves closer to target.
-        Returns the delta angle (in radians).
-        """
+    def rotate_to(self, base: Vector2D, current: Vector2D, target: Vector2D, max_step_deg=20.0) -> float:
+        curVector = np.array([current.x - base.x, current.y - base.y, 0.0], dtype=float)
+        targetVector = np.array([target.x - base.x, target.y - base.y, 0.0], dtype=float)
 
-        # Convert 2D positions to 3D vectors (z=0)
-        v1 = Vector3D(current.x - base.x, current.y - base.y, 0.0)
-        v2 = Vector3D(target.x - base.x, target.y - base.y, 0.0)
+        # Normalize vectors
+        norm_cur = np.linalg.norm(curVector)
+        norm_target = np.linalg.norm(targetVector)
+        
+        if norm_cur < 1e-6 or norm_target < 1e-6:
+            return 0.0
+        curVector /= norm_cur
+        targetVector /= norm_target
 
-        # Convert to numpy arrays for vector operations
-        v1_arr = np.array([v1.x, v1.y, v1.z], dtype=float)
-        v2_arr = np.array([v2.x, v2.y, v2.z], dtype=float)
+        # Dot product cosine of angle
+        cosAngle = np.clip(np.dot(targetVector, curVector), -1.0, 1.0)
 
-        # Normalize
-        norm_v1 = np.linalg.norm(v1_arr)
-        norm_v2 = np.linalg.norm(v2_arr)
-        if norm_v1 < 1e-6 or norm_v2 < 1e-6:
+        # Vectors already aligned
+        if cosAngle > 0.99999:
             return 0.0
 
-        v1_arr /= norm_v1
-        v2_arr /= norm_v2
+        # Cross Product determine direction
+        cross = np.cross(curVector, targetVector)
+        angle = np.degrees(np.arccos(cosAngle))
 
-        # Dot product → angle magnitude
-        dot = np.clip(np.dot(v1_arr, v2_arr), -1.0, 1.0)
-        angle = np.arccos(dot)
+        # Determine direction of rotation
+        if cross[2] > 0.0:
+            delta_angle = -angle  # clockwise
+            print("Clockwise rotation by {:.2f} degrees".format(angle))
+        else:
+            delta_angle = angle   # counter-clockwise
+            print("Counter-Clockwise rotation by {:.2f} degrees".format(angle))
 
-        # Cross product → rotation direction
-        cross = np.cross(v1_arr, v2_arr)
-        if cross[2] < 0:
-            angle = -angle
+        # APPLY MAX STEP / DAMPING
+        delta_angle = np.clip(delta_angle, -max_step_deg, max_step_deg)
 
-        # Return in degrees
-        return np.degrees(angle)
+        return delta_angle
 
 
-    def inverse_kinematics(self, target: Vector2D, maximum_loopcount = 20, tolerance = 1.0, visualise = False) -> list[Vector2D]:
+
+    def inverse_kinematics(self, target: Vector2D, maximum_loopcount = 20, tolerance = 3.0, visualise = False) -> list[Vector2D]:
         if len(self.positions) == 0:
-            self.positions = self.forward_kinematics(visualise, title="Initial Position")
+            self.positions = self.forward_kinematics()
+        
+        self.vis.draw(self.positions, title="Initial position", target=target)
 
         for i in range(maximum_loopcount):
             end_effector = self.positions[-1]
 
-            # Check if   End Effector is close enough to target
+            # Check if End Effector is close enough to target
             if np.hypot(end_effector.x - target.x, end_effector.y - target.y) < tolerance:
+                print("Target reached within tolerance.")
                 return self.positions
             
             # Loop backwards through joints
@@ -118,17 +124,16 @@ class RobotArm:
                 base = self.positions[j]
                 current = self.positions[-1]  # end effector
                 delta_angle = self.rotate_to(base, current, target)
-                max_step_deg = 20.0
-                delta_angle = np.clip(delta_angle, -max_step_deg, max_step_deg)
-
                 self.angles[j] += delta_angle
-                self.positions = self.forward_kinematics(visualise, title="IK Adjustment Step " + str(i + 1) + ", Joint " + str(j + 1))
+                self.positions = self.forward_kinematics()
+                self.vis.draw(self.positions, title="IK Adjustment Step " + str(i + 1) + ", Joint " + str(j + 1), target=target)
+
         return self.positions
     
 
-links = [50, 40, 35]        # in units
-angles = [0, 20, 45]        # in degrees
-target = Vector2D(50, 80)   # target position for IK
+links = [50.0, 40.0, 35.0]        # in units
+angles = [0.0, 20.0, 45.0]        # in degrees
+target = Vector3D(10.0, 90.0, 0.0)   # target position for IK
 
 def main():
     r = RobotArm(links, angles)

@@ -55,38 +55,38 @@ BOOL COGLView::ComputeCCDLink(CPoint endPos)
                 CrossProduct(&targetVector, &curVector, &crossResult);
                 if (crossResult.z > 0.0f) // IF THE Z ELEMENT IS POSITIVE, ROTATE CLOCKWISE
                 {
-                                    turnAngle = acos((float)cosAngle); // GET THE ANGLE
-                                    turnDeg = RADTODEG(turnAngle);     // COVERT TO DEGREES
-                                    // DAMPING
-                                    if (m_Damping && turnDeg > m_Link[link].damp_width)
-                                        turnDeg = m_Link[link].damp_width;
-                                    m_Link[link].rot.z -= (float)turnDeg; // ACTUALLY TURN THE LINK
-                                    // DOF RESTRICTIONS
-                                    if (m_DOF_Restrict &&
-                                        m_Link[link].rot.z < (float)m_Link[link].min_rz)
-                                        m_Link[link].rot.z = (float)m_Link[link].min_rz;
+                    turnAngle = acos((float)cosAngle); // GET THE ANGLE
+                    turnDeg = RADTODEG(turnAngle);     // COVERT TO DEGREES
+                    // DAMPING
+                    if (m_Damping && turnDeg > m_Link[link].damp_width)
+                        turnDeg = m_Link[link].damp_width;
+                    m_Link[link].rot.z -= (float)turnDeg; // ACTUALLY TURN THE LINK
+                    // DOF RESTRICTIONS
+                    if (m_DOF_Restrict &&
+                        m_Link[link].rot.z < (float)m_Link[link].min_rz)
+                        m_Link[link].rot.z = (float)m_Link[link].min_rz;
                 }
                 else if (crossResult.z < 0.0f) // ROTATE COUNTER CLOCKWISE
                 {
-                                    turnAngle = acos((float)cosAngle);
-                                    turnDeg = RADTODEG(turnAngle);
-                                    // DAMPING
-                                    if (m_Damping && turnDeg > m_Link[link].damp_width)
-                                        turnDeg = m_Link[link].damp_width;
-                                    m_Link[link].rot.z += (float)turnDeg; // ACTUALLY TURN THE LINK
-                                    // DOF RESTRICTIONS
-                                    if (m_DOF_Restrict &&
-                                        m_Link[link].rot.z > (float)m_Link[link].max_rz)
-                                        m_Link[link].rot.z = (float)m_Link[link].max_rz;
+                    turnAngle = acos((float)cosAngle);
+                    turnDeg = RADTODEG(turnAngle);
+                    // DAMPING
+                    if (m_Damping && turnDeg > m_Link[link].damp_width)
+                        turnDeg = m_Link[link].damp_width;
+                    m_Link[link].rot.z += (float)turnDeg; // ACTUALLY TURN THE LINK
+                    // DOF RESTRICTIONS
+                    if (m_DOF_Restrict &&
+                        m_Link[link].rot.z > (float)m_Link[link].max_rz)
+                        m_Link[link].rot.z = (float)m_Link[link].max_rz;
                 }
                 // RECALC ALL THE MATRICES WITHOUT DRAWING ANYTHING
                 drawScene(FALSE); // CHANGE THIS TO TRUE IF YOU WANT TO SEE THE ITERATION
-                            }
-                            if (--link < 0)
-                                link = EFFECTOR_POS - 1; // START OF THE CHAIN, RESTART
-                        }
-                        // QUIT IF I AM CLOSE ENOUGH OR BEEN RUNNING LONG ENOUGH
-                    } while (tries++ < MAX_IK_TRIES &&
-                            VectorSquaredDistance(&curEnd, &desiredEnd) > IK_POS_THRESH);
-                    return TRUE;
+            }
+            if (--link < 0)
+                link = EFFECTOR_POS - 1; // START OF THE CHAIN, RESTART
+        }
+        // QUIT IF I AM CLOSE ENOUGH OR BEEN RUNNING LONG ENOUGH
+    } while (tries++ < MAX_IK_TRIES &&
+             VectorSquaredDistance(&curEnd, &desiredEnd) > IK_POS_THRESH);
+    return TRUE;
 }
