@@ -76,7 +76,7 @@ class RobotArm:
         targetVector /= norm_target
 
         # Dot product cosine of angle
-        cosAngle = np.clip(np.dot(targetVector, curVector), -1.0, 1.0)
+        cosAngle = np.dot(targetVector, curVector), -1.0, 1.0
 
         # Vectors already aligned
         if cosAngle > 0.99999:
@@ -134,7 +134,7 @@ class RobotArm:
 
 links = [50.0, 40.0, 35.0]        # in units
 angles = [0.0, 20.0, 45.0]        # in degrees
-target = Vector2D(-90.0, 0.0)   # target position for IK
+target = Vector2D(90.0, 0.0)   # target position for IK
 
 def main():
     r = RobotArm(links, angles)
