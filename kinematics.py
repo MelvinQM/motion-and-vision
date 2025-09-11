@@ -76,7 +76,7 @@ class RobotArm:
         targetVector /= norm_target
 
         # Dot product cosine of angle
-        cosAngle = np.dot(targetVector, curVector), -1.0, 1.0
+        cosAngle = np.dot(targetVector, curVector)
 
         # Vectors already aligned
         if cosAngle > 0.99999:
@@ -134,17 +134,19 @@ class RobotArm:
 
 links = [50.0, 40.0, 35.0]        # in units
 angles = [0.0, 20.0, 45.0]        # in degrees
-target = Vector2D(90.0, 0.0)   # target position for IK
+target = Vector2D(90.0, 0.0)      # target position for IK
+min_angles = [0.0, 0.0, 0.0]      # min joint angles
+max_angles = [90.0, 90.0, 90.0]   # max joint angles
 
 def main():
-    r = RobotArm(links, angles)
+    r = RobotArm(links, angles, min_angles, max_angles)
 
     # Forward Kinematics
-    positions = r.forward_kinematics(True, "Forward Kinematics")
+    positions = r.forward_kinematics(visualise=True, title="Forward Kinematics")
     print(positions)
 
     # Inverse Kinematics
-    positions = r.inverse_kinematics(target, visualise=True)
+    positions = r.inverse_kinematics(target=target, visualise=True)
     print(positions)
 
 if __name__ == "__main__":
