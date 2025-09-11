@@ -7,12 +7,6 @@ class Vector2D:
     x: float = 0.0
     y: float = 0.0
 
-@dataclass
-class Vector3D:
-    x: float = 0.0
-    y: float = 0.0
-    z: float = 0.0
-
 class RobotArmVisualizer:
     def __init__(self, links):
         self.links = links
@@ -44,11 +38,15 @@ class RobotArmVisualizer:
         plt.show()
 
 class RobotArm:
-    def __init__(self, links, angles):
+    def __init__(self, links, angles, min_angles=None, max_angles=None):
         self.links: list[float] = links
         self.angles: list[float] = angles
         self.positions: list[Vector2D] = []
         self.vis = RobotArmVisualizer(links)
+
+        # If no limits provided, set to 0-90 degrees for all joints
+        self.min_angles = min_angles if min_angles is not None else [0.0] * len(angles)
+        self.max_angles = max_angles if max_angles is not None else [90.0] * len(angles)
 
     def forward_kinematics(self, visualise = False, title="Forward Kinematics") -> list[Vector2D]:
         n_links = len(self.links)
@@ -66,16 +64,14 @@ class RobotArm:
             self.vis.draw(P, title=title)
         return P
 
-    def rotate_to(self, base: Vector2D, current: Vector2D, target: Vector2D, max_step_deg=20.0) -> float:
+    def rotate_to(self, base: Vector2D, current: Vector2D, target: Vector2D, joint_idx) -> float:
+        # Create a Vector3D for cross product (z=0)
         curVector = np.array([current.x - base.x, current.y - base.y, 0.0], dtype=float)
         targetVector = np.array([target.x - base.x, target.y - base.y, 0.0], dtype=float)
 
         # Normalize vectors
         norm_cur = np.linalg.norm(curVector)
         norm_target = np.linalg.norm(targetVector)
-        
-        if norm_cur < 1e-6 or norm_target < 1e-6:
-            return 0.0
         curVector /= norm_cur
         targetVector /= norm_target
 
@@ -98,8 +94,10 @@ class RobotArm:
             delta_angle = angle   # counter-clockwise
             print("Counter-Clockwise rotation by {:.2f} degrees".format(angle))
 
-        # APPLY MAX STEP / DAMPING
-        delta_angle = np.clip(delta_angle, -max_step_deg, max_step_deg)
+        # Clamp to joint limits
+        min_delta = self.min_angles[joint_idx] - self.angles[joint_idx]
+        max_delta = self.max_angles[joint_idx] - self.angles[joint_idx]
+        delta_angle = np.clip(delta_angle, min_delta, max_delta)
 
         return delta_angle
 
@@ -109,7 +107,8 @@ class RobotArm:
         if len(self.positions) == 0:
             self.positions = self.forward_kinematics()
         
-        self.vis.draw(self.positions, title="Initial position", target=target)
+        if visualise:
+            self.vis.draw(self.positions, title="Initial position", target=target)
 
         for i in range(maximum_loopcount):
             end_effector = self.positions[-1]
@@ -123,24 +122,26 @@ class RobotArm:
             for j in reversed(range(len(self.angles))):
                 base = self.positions[j]
                 current = self.positions[-1]  # end effector
-                delta_angle = self.rotate_to(base, current, target)
+                delta_angle = self.rotate_to(base, current, target, j)
                 self.angles[j] += delta_angle
+                self.angles[j] = np.clip(self.angles[j], self.min_angles[j], self.max_angles[j])
                 self.positions = self.forward_kinematics()
-                self.vis.draw(self.positions, title="IK Adjustment Step " + str(i + 1) + ", Joint " + str(j + 1), target=target)
+                if visualise:
+                    self.vis.draw(self.positions, title="IK Adjustment Step " + str(i + 1) + ", Joint " + str(j + 1), target=target)
 
         return self.positions
     
 
 links = [50.0, 40.0, 35.0]        # in units
 angles = [0.0, 20.0, 45.0]        # in degrees
-target = Vector3D(10.0, 90.0, 0.0)   # target position for IK
+target = Vector2D(-90.0, 0.0)   # target position for IK
 
 def main():
     r = RobotArm(links, angles)
 
     # Forward Kinematics
-    # positions = r.forward_kinematics(False)
-    # print(positions)
+    positions = r.forward_kinematics(True, "Forward Kinematics")
+    print(positions)
 
     # Inverse Kinematics
     positions = r.inverse_kinematics(target, visualise=True)
