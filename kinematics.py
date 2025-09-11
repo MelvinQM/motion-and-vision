@@ -1,3 +1,7 @@
+# Author: Melvin Moes
+# Last Modified: 2025-09-11
+# Description: 2D Robot Arm Kinematics with Visualization
+
 from dataclasses import dataclass
 import numpy as np 
 import matplotlib.pyplot as plt 
