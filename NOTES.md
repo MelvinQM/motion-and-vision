@@ -32,3 +32,22 @@ This product only counts in a 3D environment. Als je naar 2 vectoren kijkt zitte
 De Z Value die eruit komt bepaald welke kant we op draaien positief of negatief.
 
 <!-- (WATCH OUT: Cross product can return number above 1 sometimes this needs to be handled as a cosinus of above 1 is not possible) -->
+
+## Sensor readings
+- Read from a sensor and store a value every interval in a buffer.
+- When you need the sensor value in your code you can take it from the buffer by performing filtering on this buffer.
+- Minimum sample frequency = * 2 the frequency of the error. For example you have a 50 hz interference you want to sample over 100 hz. 
+- Laag OHM sensor hoef je meestal niet te filteren.
+
+- Kalman Filter: Voorspelling van waarde doormiddel van voorgaande samples vergelijken met meting om fouten te verminderen.l
+
+**FIR (Finite Impulse Response)**
+
+![alt text](images/fir.png)
+
+S is the sample
+F is the factor (All factors added == 1)
+
+Helpful tool with designing filters: http://t-filter.engineerjs.com/ 
+
+Low pass filter: Filters high frequencies out
