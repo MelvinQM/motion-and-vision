@@ -24,7 +24,7 @@
     <ProjectGuid>{e61228c7-8622-4222-b6f5-bce48af36078}</ProjectGuid>
     <RootNamespace>TemplateOpencv</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
-    <ProjectName>Assignment9</ProjectName>
+    <ProjectName>Assignment8</ProjectName>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
