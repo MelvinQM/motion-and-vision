@@ -8,8 +8,6 @@ Argumentation: Because the dice eyes are always red I decided to first create a 
 			   This could alternatively be done using a Hough transform or circle detection.
 */
 
-#include <opencv2/core/core.hpp>
-#include <opencv2/imgcodecs.hpp>
 #include <opencv2/highgui/highgui.hpp>
 #include <opencv2/imgproc/imgproc.hpp>
 #include <iostream>

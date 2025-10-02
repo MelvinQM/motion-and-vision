@@ -8,8 +8,6 @@ Argumentation: To sharpen the image I used a kernel that makes the center
 			   pixel stronger and reduces the effect of the surrounding pixels.
 */
 
-#include <opencv2/core/core.hpp>
-#include <opencv2/imgcodecs.hpp>
 #include <opencv2/highgui/highgui.hpp>
 #include <opencv2/imgproc/imgproc.hpp>
 #include <iostream>
