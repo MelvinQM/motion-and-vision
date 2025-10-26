@@ -1,0 +1,31 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36518.9 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Assignment9", "Assignment9.vcxproj", "{DEA36E37-2185-4524-A757-65DC96DB8BF6}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Debug|x86 = Debug|x86
+		Release|x64 = Release|x64
+		Release|x86 = Release|x86
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{DEA36E37-2185-4524-A757-65DC96DB8BF6}.Debug|x64.ActiveCfg = Debug|x64
+		{DEA36E37-2185-4524-A757-65DC96DB8BF6}.Debug|x64.Build.0 = Debug|x64
+		{DEA36E37-2185-4524-A757-65DC96DB8BF6}.Debug|x86.ActiveCfg = Debug|Win32
+		{DEA36E37-2185-4524-A757-65DC96DB8BF6}.Debug|x86.Build.0 = Debug|Win32
+		{DEA36E37-2185-4524-A757-65DC96DB8BF6}.Release|x64.ActiveCfg = Release|x64
+		{DEA36E37-2185-4524-A757-65DC96DB8BF6}.Release|x64.Build.0 = Release|x64
+		{DEA36E37-2185-4524-A757-65DC96DB8BF6}.Release|x86.ActiveCfg = Release|Win32
+		{DEA36E37-2185-4524-A757-65DC96DB8BF6}.Release|x86.Build.0 = Release|Win32
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {0E74A809-00E2-4220-9A54-FB7B7FBCDF05}
+	EndGlobalSection
+EndGlobal
