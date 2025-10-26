@@ -8,6 +8,10 @@
 *				3. Detects the capacitor head and checks for straightness.
 *				4. Detects wires connected to each capacitor, checking for straightness.
 *				5. Visualizes the detection results by drawing bounding boxes for heads and lines for wires.
+* 
+* Argumentation: I decided to detect both wire and head of the capacitor as neither fully detect all defects in the other
+*			     It could have been done with just head detection to pass the provided pictures, but in cases of the wire bend but the head is somehow bend to be straight
+*				 it would have ignored this capacitor as being a defect which this system now prevents.
 */
 
 #include <opencv2/highgui/highgui.hpp>
@@ -88,23 +92,35 @@ CapacitorHeadDetectionResult detectCapacitorHead(const cv::Mat& capacitorMask, i
 {
 	cv::Mat mask = capacitorMask.clone();
 
+	// Remove the wire by using erosion then dilation to restore size of head
 	cv::Mat kernel = cv::getStructuringElement(cv::MORPH_RECT, cv::Size(3, 3));
 	cv::erode(mask, mask, kernel, cv::Point(-1, -1), 2);
 	cv::dilate(mask, mask, kernel, cv::Point(-1, -1), 2);
 
+	// Find contours to get the points of the head to be used in minAreaRect
 	std::vector<std::vector<cv::Point>> contours;
 	cv::findContours(mask, contours, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_SIMPLE);
-
+	
+	double maxArea = 0;
+	std::vector<cv::Point> largestContour;
 	for (const auto& contour : contours)
 	{
-		if (cv::contourArea(contour) < 50) continue;
-		cv::RotatedRect rect = cv::minAreaRect(contour);
-		float angle = rect.angle;
-
-		bool isTilted = !((std::abs(angle) < angleTolerance) || (std::abs(angle - 90.0f) < angleTolerance));
-		return { isTilted, rect, mask };
+		double area = cv::contourArea(contour);
+		if (area > maxArea)
+		{
+			maxArea = area;
+			largestContour = contour;
+		}
 	}
-	return { false, cv::RotatedRect(), mask };
+
+	if (largestContour.empty())
+		return { false, cv::RotatedRect(), mask };
+
+	cv::RotatedRect rect = cv::minAreaRect(largestContour);
+	float angle = rect.angle;
+	bool isTilted = !((std::abs(angle) < angleTolerance) || (std::abs(angle - 90.0f) < angleTolerance));
+
+	return { isTilted, rect, mask };
 }
 
 WireDetectionResult detectWire(const cv::Mat& capacitorHeadMask, const cv::Mat& capacitorMask, int angleTolerance = 5)
@@ -120,7 +136,6 @@ WireDetectionResult detectWire(const cv::Mat& capacitorHeadMask, const cv::Mat& 
 
 	std::vector<std::vector<cv::Point>> wireContours;
 	cv::findContours(wireMask, wireContours, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_SIMPLE);
-
 	for (const auto& contour : wireContours)
 	{
 		if (cv::contourArea(contour) < 50) continue;
