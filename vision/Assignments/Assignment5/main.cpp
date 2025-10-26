@@ -1,13 +1,30 @@
 /*
-Author: Melvin Moes
-Date: 
-Description:
+* Author: Melvin Moes
+* Date: 26-10-2025
+* Description:	This program detects capacitors and their wires on PCB images.
+*				It performs the following steps for each image in a specified folder:
+*				1. Thresholds the image to isolate areas of interest.
+*				2. Separates individual capacitors using contours.
+*				3. Detects the capacitor head and checks for straightness.
+*				4. Detects wires connected to each capacitor, checking for straightness.
+*				5. Visualizes the detection results by drawing bounding boxes for heads and lines for wires.
 */
 
 #include <opencv2/highgui/highgui.hpp>
 #include <opencv2/imgproc/imgproc.hpp>
 #include <iostream>
 #include <vector>
+
+struct CapacitorHeadDetectionResult {
+	bool tilted;
+	cv::RotatedRect rect;
+	cv::Mat mask;
+};
+
+struct WireDetectionResult {
+	bool tilted;
+	cv::Vec4f lineParams;
+};
 
 std::vector<cv::Mat> loadImagesFromFolder(cv::String folder)
 {
@@ -29,66 +46,152 @@ std::vector<cv::Mat> loadImagesFromFolder(cv::String folder)
 	return images;
 }
 
+cv::Mat thresholdImage(cv::Mat image)
+{
+	// Create a binary image by thresholding
+	cv::Mat gray, threshold;
+	cv::cvtColor(image, gray, cv::COLOR_BGR2GRAY);
+	cv::threshold(gray, threshold, 100, 255, cv::THRESH_BINARY_INV);
+
+	// Cutout the pcb from the image
+	cv::Mat pcbMask = cv::Mat::ones(image.size(), CV_8UC1) * 255;
+	int cutout_height = image.rows / 4;
+	cv::rectangle(pcbMask, cv::Point(0, image.rows - cutout_height), cv::Point(image.cols, image.rows), cv::Scalar(0), cv::FILLED);
+	cv::bitwise_and(threshold, pcbMask, threshold);
+
+	return threshold;
+}
+
+std::vector<cv::Mat> separateCapacitors(const cv::Mat& threshold, int minArea = 50)
+{
+	std::vector<cv::Mat> capacitorMasks;
+
+	// Find contours of all connected components (capacitors)
+	std::vector<std::vector<cv::Point>> contours;
+	cv::findContours(threshold, contours, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_SIMPLE);
+
+	for (const auto& contour : contours)
+	{
+		if (cv::contourArea(contour) < minArea) continue; // skip small noise
+
+		// Create a mask for this individual capacitor
+		cv::Mat mask = cv::Mat::zeros(threshold.size(), CV_8UC1);
+		cv::drawContours(mask, std::vector<std::vector<cv::Point>>{contour}, 0, cv::Scalar(255), cv::FILLED);
+
+		capacitorMasks.push_back(mask);
+	}
+
+	return capacitorMasks;
+}
+
+CapacitorHeadDetectionResult detectCapacitorHead(const cv::Mat& capacitorMask, int angleTolerance = 10)
+{
+	cv::Mat mask = capacitorMask.clone();
+
+	cv::Mat kernel = cv::getStructuringElement(cv::MORPH_RECT, cv::Size(3, 3));
+	cv::erode(mask, mask, kernel, cv::Point(-1, -1), 2);
+	cv::dilate(mask, mask, kernel, cv::Point(-1, -1), 2);
+
+	std::vector<std::vector<cv::Point>> contours;
+	cv::findContours(mask, contours, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_SIMPLE);
+
+	for (const auto& contour : contours)
+	{
+		if (cv::contourArea(contour) < 50) continue;
+		cv::RotatedRect rect = cv::minAreaRect(contour);
+		float angle = rect.angle;
+
+		bool isTilted = !((std::abs(angle) < angleTolerance) || (std::abs(angle - 90.0f) < angleTolerance));
+		return { isTilted, rect, mask };
+	}
+	return { false, cv::RotatedRect(), mask };
+}
+
+WireDetectionResult detectWire(const cv::Mat& capacitorHeadMask, const cv::Mat& capacitorMask, int angleTolerance = 5)
+{
+	// Subtract the capacitor head to isolate wire
+	cv::Mat wireMask;
+	cv::subtract(capacitorMask, capacitorHeadMask, wireMask);
+
+	// Clean the wire mask
+	cv::morphologyEx(wireMask, wireMask, cv::MORPH_OPEN,
+		cv::getStructuringElement(cv::MORPH_RECT, cv::Size(2, 2)),
+		cv::Point(-1, -1), 1);
+
+	std::vector<std::vector<cv::Point>> wireContours;
+	cv::findContours(wireMask, wireContours, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_SIMPLE);
+
+	for (const auto& contour : wireContours)
+	{
+		if (cv::contourArea(contour) < 50) continue;
+
+		cv::Vec4f lineParams;
+		cv::fitLine(contour, lineParams, cv::DIST_L2, 0, 0.01, 0.01);
+		float vx = lineParams[0];
+		float vy = lineParams[1];
+		float angle = std::atan2(vy, vx) * 180.0f / CV_PI;
+		if (angle < 0) angle += 180.0f;
+
+		bool isStraight = (std::abs(angle) < angleTolerance) || (std::abs(angle - 90.0f) < angleTolerance);
+		return { isStraight, lineParams };
+
+	}
+
+	return { true, cv::Vec4f() };
+}
 
 int main()
 {
 	cv::String folder = "Capacitors/*.jpg";
 	std::vector<cv::Mat> images = loadImagesFromFolder(folder);
 	float angleTolerance = 10.0f;
+	float wireDeviationTolerance = 5.0f;
 
 	for (auto& image : images)
 	{
-		// Create a binary image by thresholding
-		cv::Mat gray, threshold;
-		cv::cvtColor(image, gray, cv::COLOR_BGR2GRAY);
-		cv::threshold(gray, threshold, 100, 255, cv::THRESH_BINARY_INV);
+		cv::Mat detection = image.clone();
 
-		// Cutout the pcb from the image
-		cv::Mat pcbMask = cv::Mat::ones(image.size(), CV_8UC1) * 255;
-		int cutout_height = image.rows / 4;
-		cv::rectangle(pcbMask, cv::Point(0, image.rows - cutout_height), cv::Point(image.cols, image.rows), cv::Scalar(0), cv::FILLED);
-		cv::bitwise_and(threshold, pcbMask, threshold);
+		// Threshold image
+		cv::Mat threshold = thresholdImage(image);
 
-		// Detect if capacitor has defects
-		// Ideas:
-		// - No Wire Method: Use erosion until wire is gone than dilate back to normal size get min rect and see if the angle of this rect is above a threshold.
-		// - Cutout capacitor head leaving only a binary image of the wire and fit a line through this binary image than calculate the deviation.
+		// Seperate capacitors
+		std::vector<cv::Mat> capacitors = separateCapacitors(threshold);
 
-		#pragma region No Wire Method
-		
-		cv::Mat resultNoWire = image.clone();
-		cv::Mat thresholdNoWire = threshold.clone();
-
-		// Remove wire using erosion/dilation
-		cv::Mat kernel = cv::getStructuringElement(cv::MORPH_RECT, cv::Size(3, 3));
-		cv::erode(thresholdNoWire, thresholdNoWire, kernel, cv::Point(-1, -1), 2);
-		cv::dilate(thresholdNoWire, thresholdNoWire, kernel, cv::Point(-1, -1), 2);
-		
-		// Check if head of capacitor is angled
-		std::vector<std::vector<cv::Point>> contours;
-		cv::findContours(thresholdNoWire, contours, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_SIMPLE);
-		for (const auto& contour : contours)
+		// Detect defects in capacitors
+		for (size_t i = 0; i < capacitors.size(); ++i)
 		{
-			if (cv::contourArea(contour) < 50) continue;
+			cv::Mat capMask = capacitors[i];
 
-			cv::RotatedRect rect = cv::minAreaRect(contour);
-			float angle = rect.angle;
+			// Detect head bounding box and defects
+			CapacitorHeadDetectionResult head = detectCapacitorHead(capMask);
 
-			std::cout << "Angle: " << rect.angle << std::endl;
-			bool isStraight = (std::abs(angle) < angleTolerance) || (std::abs(angle - 90.0f) < angleTolerance);
+			// Detect wire line and defects
+			WireDetectionResult wire = detectWire(head.mask, capMask);
 
-			cv::Scalar color = isStraight ? cv::Scalar(0, 255, 0) : cv::Scalar(0, 0, 255);
-
-			cv::Point2f rectPoints[4];
-			rect.points(rectPoints);
-
+			// Draw head
+			cv::Scalar colorHead = head.tilted ? cv::Scalar(0, 0, 255) : cv::Scalar(0, 255, 0);
+			cv::Point2f points[4];
+			head.rect.points(points);
 			for (int j = 0; j < 4; j++)
-				cv::line(resultNoWire, rectPoints[j], rectPoints[(j + 1) % 4], color, 2);
-		}
-		cv::imshow("thresholdNoWire", thresholdNoWire);
-		cv::imshow("resultNoWire", resultNoWire);
+				cv::line(detection, points[j], points[(j + 1) % 4], colorHead, 2);
 
-		#pragma endregion
+			// Draw wire
+			if (wire.lineParams != cv::Vec4f())
+			{
+				float vx = wire.lineParams[0], vy = wire.lineParams[1];
+				float x0 = wire.lineParams[2], y0 = wire.lineParams[3];
+				cv::Point pt1(cvRound(x0 - vx * 1000), cvRound(y0 - vy * 1000));
+				cv::Point pt2(cvRound(x0 + vx * 1000), cvRound(y0 + vy * 1000));
+				cv::Scalar colorWire = wire.tilted ? cv::Scalar(0, 255, 0) : cv::Scalar(0, 0, 255);
+				cv::line(detection, pt1, pt2, colorWire, 2);
+			}
+
+			std::cout << "Capacitor " << i + 1 << ": Head Tilted=" << head.tilted
+				<< ", Wire Defective=" << wire.tilted << std::endl;
+		}
+		
+		cv::imshow("Original", image);
+		cv::imshow("Detection", detection);
 
 		cv::waitKey(0);
 	}
