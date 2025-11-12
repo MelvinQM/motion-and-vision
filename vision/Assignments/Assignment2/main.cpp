@@ -1,7 +1,7 @@
 /*
 Author: Melvin Moes
 Date: 26-10-2025
-Description: This program detects the two most similar circles in each image using the Hough Circle Transform.
+Description: Assignment 2: This program detects the two most similar circles in each image using the Hough Circle Transform.
              It then computes the distance between these two circles.
 
 Argumentation:
